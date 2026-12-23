@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Contour watch face</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400&display=swap">
+<style>
+body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717);font:14px/1.5 var(--font-sans,system-ui,sans-serif)}
+.wrap{display:flex;flex-wrap:wrap;gap:28px;align-items:center}
+.big{flex:0 1 420px;min-width:260px}
+.side{flex:1 1 220px;display:grid;gap:16px}
+.watch{display:block;width:100%;aspect-ratio:1;border-radius:50%;background:#000;box-shadow:0 0 0 1px #3a3a3a}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0;margin-bottom:6px;color:var(--muted-foreground,#666);font-size:13px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+label{position:relative;cursor:pointer}
+input{position:absolute;opacity:0;inset:0}
+label span{display:block;padding:5px 11px;border:1px solid var(--border,#ddd);border-radius:var(--radius,8px)}
+label:hover span{background:var(--accent,#f3f3f3);color:var(--accent-foreground,#171717)}
+input:checked+span{background:var(--primary,#171717);color:var(--primary-foreground,#fff);border-color:transparent}
+input:focus-visible+span{outline:2px solid var(--ring,#888);outline-offset:2px}
+.real{display:flex;gap:14px;align-items:center;color:var(--muted-foreground,#666);font-size:13px}
+.real svg{width:1.47in;flex:none}
+</style></head><body><div class="wrap">
+<div class="big"><svg class="watch" id="w" viewBox="0 0 450 450" role="img" aria-label="Watch face preview"></svg></div>
+<form class="side" id="f"></form></div>
+<script>
+const PLACES=/*DATA*/;
+const GROUPS={place:['Place (real data)',PLACES.map(p=>p.name)],mode:['Screen',['Active','Always-on']]};
+const q=new URLSearchParams(location.search),f=document.getElementById('f');
+f.innerHTML=Object.entries(GROUPS).map(([k,[t,o]])=>`<fieldset><legend>${t}</legend><div class="opts">${o.map((v,i)=>`<label><input type="radio" name="${k}" value="${v}" ${(q.get(k)||o[0])==v?'checked':''}><span>${v}</span></label>`).join('')}</div></fieldset>`).join('')
+ +'<div class="real"><svg class="watch" id="s" viewBox="0 0 450 450" aria-hidden="true"></svg><div>About actual size (44 mm)<br><span id="span"></span></div></div>';
+const toPath=l=>{let d='M';for(let i=0;i<l.length;i+=2)d+=(i?'l':'')+l[i]/10+' '+l[i+1]/10;return d};
+const levels=PLACES.map(p=>{const m={};p.lines.forEach((l,i)=>(m[p.heights[i]]??=[]).push(toPath(l)));return Object.entries(m).map(([h,d])=>[+h,d.join('')])});
+const water=PLACES.map(p=>p.water.map(s=>`<path d="${s.map(r=>toPath(r)+'Z').join('')}"/>`).join(''));
+function face(id){
+ const v=Object.fromEntries(new FormData(f)),aod=v.mode!='Active',i=PLACES.findIndex(p=>p.name==v.place);
+ const n=new Date(),z=x=>String(x).padStart(2,'0');
+ const time=z(n.getHours())+':'+z(n.getMinutes()),date=z(n.getDate())+'/'+z(n.getMonth()+1)+'/'+n.getFullYear();
+ const day=['SUN','MON','TUE','WED','THU','FRI','SAT'][n.getDay()];
+ const stat=(b,at)=>`<text font-size="20" font-weight="400" fill="#fff" letter-spacing=".5"><textPath href="#r${id}" startOffset="${at}%">${b}</textPath></text>`;
+ let o=`<defs><clipPath id="c${id}"><circle cx="225" cy="225" r="225"/></clipPath>
+ <radialGradient id="g${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="170" gradientTransform="translate(258 128) scale(1 .55)"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".6" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff"/></radialGradient>
+ <path id="r${id}" d="M22 225A203 203 0 0 0 428 225"/></defs><g clip-path="url(#c${id})"><rect width="450" height="450"/>
+ <g fill="none" stroke="url(#g${id})" stroke-linejoin="round">${levels[i].map(([h,d])=>`<path d="${d}" opacity="${(aod?.37:1)*(.26+.74*h)}"/>`).join('')}</g>
+ ${aod?'':`<g fill="#0a2450">${water[i]}</g>`}
+ <circle cx="225" cy="225" r="4" fill="#fff" fill-opacity="${aod?.6:1}" stroke="#000" stroke-width="2.5"/>
+ <path d="M225 4L230.5 15.5L225 12.5L219.5 15.5Z" fill="#fff" fill-opacity="${aod?.35:.7}" stroke="#000" stroke-width="3" paint-order="stroke"/>
+ <g font-family="Jost,sans-serif" text-anchor="middle">
+ <text x="362" y="138" text-anchor="end" font-size="92" font-weight="200" fill="${aod?'#b4b4b4':'#fff'}">${time}</text>
+ <text x="360" y="173" text-anchor="end" font-size="20" font-weight="300" letter-spacing="1.5" fill="${aod?'#8a8a8a':'#d6d6d6'}">${day}&#160;&#160;${date}</text>`;
+ if(!aod)o+=stat('84%',27.5)+stat('6412 steps',50)+stat('62 bpm',72.5);
+ document.getElementById(id).innerHTML=o+'</g></g>';
+ document.getElementById('span').textContent='Map is '+(PLACES[i].span/1000)+' km across';
+}
+const draw=()=>{face('w');face('s')};f.addEventListener('change',draw);draw();setInterval(draw,20000);
+</script></body></html>
