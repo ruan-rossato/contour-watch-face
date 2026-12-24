@@ -26,6 +26,12 @@ You need a round watch with **Wear OS 5 or newer** (Settings > About watch > Sof
 
 Tap the map to redraw it straight away. To remove everything, uninstall *Contour map* and *Contour* from the watch.
 
+### The arrow and your compass app disagree?
+
+The arrow points to **true north**, like the top of a map. Many compass apps, including Samsung's, show **magnetic north** by default. The gap depends on where you are: about 21° in São Paulo, for example. Set the compass app to true north to compare them.
+
+If they still differ, move the watch in a figure of eight to calibrate it, away from magnets and large metal objects.
+
 ## Privacy
 
 There is no account, no advertising and no tracking. To draw the map, the watch downloads map squares a few kilometres wide from Amazon (elevation) and OpenFreeMap (water), so those two services can see roughly where you are. The position itself comes from Google's location service on the watch. Squares are kept on the watch, so places you have been to work offline.
@@ -52,8 +58,6 @@ They are signed with your computer's debug key unless `local.properties` also na
 ### Turning
 
 Faces cannot read the compass, so `CompassService` stays running and reads it while the screen is on and this face is in use. It sends the direction at most twice a second; Wear OS passes it on within half a second (0.2 s on a Watch6 Classic) and the face smooths the turn.
-
-If the direction is off, move the watch in a figure of eight to calibrate its compass, away from magnets and large metal objects.
 
 ### Design preview
 
