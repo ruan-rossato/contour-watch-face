@@ -2,4 +2,13 @@
 <resources>
     <string name="face_name">Contour</string>
     <string name="map_slot">Map</string>
+    <string name="marker">Your position</string>
+    <string name="marker_sky">Sky blue</string>
+    <string name="marker_bright">Bright blue</string>
+    <string name="marker_cyan">Cyan</string>
+    <string name="marker_white">White</string>
+    <string name="ring">Ring around it</string>
+    <string name="ring_off">Off</string>
+    <string name="ring_black">Black</string>
+    <string name="ring_white">White</string>
 </resources>

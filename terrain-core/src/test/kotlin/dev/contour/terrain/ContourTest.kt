@@ -10,7 +10,6 @@ import kotlin.test.assertTrue
 
 class ContourTest {
     private fun grid(n: Int, f: (Int, Int) -> Float) = HeightGrid(n, FloatArray(n * n) { f(it % n, it / n) })
-    private val dry = WaterSource { _, _, _ -> ByteArray(0) }
     private fun encode(metres: Float): Int {
         val v = ((metres + 32768f) * 256f).toInt()
         return v and 0xffffff
@@ -68,25 +67,13 @@ class ContourTest {
         }
     }
 
-    @Test fun `steep land zooms in and flat land zooms out`() {
-        assertEquals(12_000.0, assertNotNull(ContourMapper.build(ramp(0.01), dry, 0.0, 0.01)).view.spanMetres)
-        assertEquals(1_200.0, assertNotNull(ContourMapper.build(ramp(0.4), dry, 0.0, 0.01)).view.spanMetres)
+    @Test fun `steeper land gets lines further apart in height`() {
+        fun interval(grade: Double) = assertNotNull(ContourMapper.build(ramp(grade), View(0.0, 0.01, 2000.0))).interval
+        assertEquals(5, interval(0.05))
+        assertEquals(10, interval(0.2))
+        assertEquals(20, interval(0.5))
+        assertEquals(50, interval(1.0))
     }
 
-    @Test fun `lines are 5 m apart, or 10 m where that would fill in`() {
-        fun steps(grade: Double) = assertNotNull(ContourMapper.build(ramp(grade), dry, 0.0, 0.01)).lines
-            .map { it.elevation }.distinct().sorted().zipWithNext { a, b -> b - a }.toSet()
-        assertEquals(setOf(5), steps(0.01))
-        assertEquals(setOf(5), steps(0.3))
-        assertEquals(setOf(10), steps(0.8))
-    }
-
-    @Test fun `relative height runs from lowest to highest line`() {
-        fun map(vararg levels: Int) = ContourMap(View(0.0, 0.0, 1000.0), levels.map { ContourLine(it, FloatArray(4)) }, null)
-        val hills = map(730, 780, 830)
-        assertEquals(listOf(0f, .5f, 1f), listOf(730, 780, 830).map(hills::relativeHeight))
-        assertEquals(1f, map(10).relativeHeight(10))
-    }
-
-    @Test fun `missing tile gives no map`() = assertNull(ContourMapper.build({ _, _, _ -> null }, dry, 0.0, 0.0))
+    @Test fun `missing tile gives no lines`() = assertNull(ContourMapper.build({ _, _, _ -> null }, View(0.0, 0.0, 2000.0)))
 }

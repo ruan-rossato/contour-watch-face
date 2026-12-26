@@ -2,36 +2,29 @@ package dev.contour.map
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Path
 import android.location.Location
 import android.os.SystemClock
 import android.util.Log
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
-import dev.contour.terrain.ContourMap
 import dev.contour.terrain.ContourMapper
-import java.io.ByteArrayOutputStream
+import dev.contour.terrain.Layer
+import dev.contour.terrain.View
+import dev.contour.terrain.loadStreets
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** PNG images of the same map, apart so that the face can dim the lines behind the clock without darkening lakes. */
-class MapImages(val lines: ByteArray, val water: ByteArray)
-
 /** Finds the watch, draws the land around it and remembers the last drawing. */
 class MapRepository(private val context: Context) {
     private val linesFile = File(context.filesDir, "lines.png")
-    private val waterFile = File(context.filesDir, "water.png")
+    private val areasFile = File(context.filesDir, "areas.png")
     private val state = context.getSharedPreferences("map", Context.MODE_PRIVATE)
 
     fun lastImages(): MapImages? =
-        if (currentDesign) MapImages(linesFile.readBytes(), waterFile.readBytes()) else null
+        if (currentDesign) MapImages(linesFile.readBytes(), areasFile.readBytes()) else null
 
     /** False before the first map, and after an update that changed how maps are drawn. */
     private val currentDesign get() = state.getInt("design", 0) == DESIGN
@@ -48,27 +41,44 @@ class MapRepository(private val context: Context) {
         return lat to lon
     }
 
-    /** Redraws if the wearer has moved noticeably. Returns true if there is a new map. */
+    /** Whether the last map shows what the wearer chose. */
+    val matchesSettings get() = state.getString("settings", null) == MapSettings.load(context).key
+
+    /** Redraws if the wearer has moved noticeably or chose other settings. Returns true if there is a new map. */
     suspend fun refresh(gpsWaitMillis: Long): Boolean {
         val started = SystemClock.elapsedRealtime()
         val here = locate(gpsWaitMillis) ?: return false.also { Log.w(TAG, "no position") }
         val located = SystemClock.elapsedRealtime()
-        // Also redrawn if the water data was unreachable last time, or an update changed the design.
-        val current = currentDesign && state.getBoolean("complete", false)
+        val settings = MapSettings.load(context)
+        // Also redrawn if some data was unreachable last time, or an update changed the design.
+        val current = currentDesign && state.getString("settings", null) == settings.key && state.getBoolean("complete", false)
         if (current && !hasMoved(here)) return false
         val data = MapData(context)
-        val map = ContourMapper.build(data.terrain, data.water, here.latitude, here.longitude)
-            ?: return false.also { Log.w(TAG, "no elevation data") }
-        replace(linesFile, drawLines(map))
-        replace(waterFile, drawWater(map))
+        val view = View(here.latitude, here.longitude, settings.spanMetres.toDouble())
+        val onStreets = settings.layers - Layer.CONTOURS
+        val wantsContours = Layer.CONTOURS in settings.layers
+        val streets = if (onStreets.isEmpty()) emptyList() else loadStreets(data.streets, view, onStreets)
+        val contours = if (wantsContours) ContourMapper.build(data.terrain, view)?.lines else emptyList()
+        // Half a map is better than an old one, but nothing at all is not.
+        val missing = streets == null || contours == null
+        if (missing && streets.isNullOrEmpty() && contours.isNullOrEmpty()) return false.also { Log.w(TAG, "no map data") }
+        val images = MapDrawing(streets.orEmpty(), contours.orEmpty(), settings).images()
+        replace(linesFile, images.lines)
+        replace(areasFile, images.areas)
+        data.trim()
         state.edit()
-            .putString("lat", map.view.lat.toString())
-            .putString("lon", map.view.lon.toString())
-            .putFloat("span", map.view.spanMetres.toFloat())
-            .putBoolean("complete", map.water != null)
+            .putString("lat", view.lat.toString())
+            .putString("lon", view.lon.toString())
+            .putFloat("span", settings.spanMetres.toFloat())
+            .putBoolean("complete", !missing)
+            .putString("settings", settings.key)
             .putInt("design", DESIGN)
             .apply()
-        Log.i(TAG, "map ready: position ${located - started} ms, drawing ${SystemClock.elapsedRealtime() - located} ms")
+        Log.i(
+            TAG,
+            "map ready: position ${located - started} ms, drawing ${SystemClock.elapsedRealtime() - located} ms, " +
+                "${(images.lines.size + images.areas.size) / 1024} kB",
+        )
         return true
     }
 
@@ -111,48 +121,8 @@ class MapRepository(private val context: Context) {
         null
     }
 
-    private fun drawWater(map: ContourMap) = png { canvas ->
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = WATER }
-        for (shape in map.water.orEmpty()) {
-            val path = Path()
-            shape.rings.forEach { path.addPoints(it); path.close() }
-            canvas.drawPath(path, fill)
-        }
-    }
-
-    /** The higher the line, the lighter. */
-    private fun drawLines(map: ContourMap) = png { canvas ->
-        val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            style = Paint.Style.STROKE
-            strokeWidth = SIZE / 450f
-            strokeJoin = Paint.Join.ROUND
-        }
-        for ((elevation, lines) in map.lines.groupBy { it.elevation }) {
-            val path = Path()
-            lines.forEach { path.addPoints(it.points) }
-            pen.alpha = (255 * (DARKEST + (1 - DARKEST) * map.relativeHeight(elevation))).toInt()
-            canvas.drawPath(path, pen)
-        }
-    }
-
-    /** PNG rather than a raw bitmap, which would exceed the 1 MB limit for passing data between apps. */
-    private fun png(draw: (Canvas) -> Unit): ByteArray {
-        val bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
-        draw(Canvas(bitmap))
-        return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
-    }
-
-    private fun Path.addPoints(p: FloatArray) {
-        moveTo(p[0] * SIZE, p[1] * SIZE)
-        for (i in 2 until p.size step 2) lineTo(p[i] * SIZE, p[i + 1] * SIZE)
-    }
-
     private companion object {
         const val TAG = "ContourMap"
-        const val DESIGN = 6 // raise when the drawing changes, so saved maps are replaced
-        const val DARKEST = .26f // opacity of the lowest line
-        const val SIZE = 480 // the 44 mm panel; the 40 mm one scales down
-        val WATER = Color.rgb(0x0a, 0x24, 0x50)
+        const val DESIGN = 7 // raise when the drawing changes, so saved maps are replaced
     }
 }

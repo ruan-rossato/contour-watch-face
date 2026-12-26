@@ -1,53 +1,80 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Contour watch face</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400&display=swap">
-<style>
-body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717);font:14px/1.5 var(--font-sans,system-ui,sans-serif)}
-.wrap{display:flex;flex-wrap:wrap;gap:28px;align-items:center}
-.big{flex:0 1 420px;min-width:260px}
-.side{flex:1 1 220px;display:grid;gap:16px}
-.watch{display:block;width:100%;aspect-ratio:1;border-radius:50%;background:#000;box-shadow:0 0 0 1px #3a3a3a}
-fieldset{border:0;margin:0;padding:0}
-legend{padding:0;margin-bottom:6px;color:var(--muted-foreground,#666);font-size:13px}
-.opts{display:flex;flex-wrap:wrap;gap:6px}
-label{position:relative;cursor:pointer}
-input{position:absolute;opacity:0;inset:0}
-label span{display:block;padding:5px 11px;border:1px solid var(--border,#ddd);border-radius:var(--radius,8px)}
-label:hover span{background:var(--accent,#f3f3f3);color:var(--accent-foreground,#171717)}
-input:checked+span{background:var(--primary,#171717);color:var(--primary-foreground,#fff);border-color:transparent}
-input:focus-visible+span{outline:2px solid var(--ring,#888);outline-offset:2px}
-.real{display:flex;gap:14px;align-items:center;color:var(--muted-foreground,#666);font-size:13px}
-.real svg{width:1.47in;flex:none}
-</style></head><body><div class="wrap">
-<div class="big"><svg class="watch" id="w" viewBox="0 0 450 450" role="img" aria-label="Watch face preview"></svg></div>
-<form class="side" id="f"></form></div>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Contour watch face preview</title><style>
+/*FONTS*/
+body{margin:0;padding:24px;background:#f4f4f2;color:#171717;font:14px/1.5 system-ui,sans-serif}
+.wrap{display:flex;flex-wrap:wrap;gap:32px;align-items:center;max-width:960px;margin:auto}
+.big{flex:0 1 450px;min-width:280px}.side{flex:1 1 280px;display:grid;gap:16px}
+.watch{display:block;width:100%;aspect-ratio:1;border-radius:50%;background:#000}
+fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:6px;color:#595959;font-size:13px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}label.o{position:relative;cursor:pointer}label.o input{position:absolute;opacity:0;inset:0}
+label.o span{display:block;padding:5px 11px;border:1px solid #ccc;border-radius:8px;background:#fff}
+input:checked+span{background:#171717;color:#fff;border-color:#171717}input:focus-visible+span{outline:2px solid #36c;outline-offset:2px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}.checks label{display:flex;gap:8px;align-items:center;cursor:pointer}.checks input{width:17px;height:17px;margin:0;accent-color:#171717}
+.real{display:flex;gap:14px;align-items:center;color:#595959;font-size:13px}.real svg{width:1.47in;flex:none}input[type=range]{width:100%}
+footer{max-width:960px;margin:24px auto 0;color:#595959;font-size:12px}
+h2,h3,p{margin:0}.big h2{font-size:20px;line-height:1.3}.big p{color:#595959;margin-bottom:14px}
+#g{max-width:960px;margin:40px auto 0;display:grid;gap:32px}#g h2{font-size:18px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;align-items:end}.five{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}figure{margin:0}figcaption{margin-bottom:8px}h3{font-size:14px;font-weight:600}figcaption p{color:#595959;font-size:13px}
+</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg><div class="wrap"><div class="big"><h2 id="t"></h2><p id="u"></p><svg class="watch" id="w" viewBox="0 0 450 450" role="img" aria-label="Watch face mock-up"></svg></div><form class="side" id="f"></form></div>
+<section id="g"></section>
+<footer>Mock-up only; battery, steps and heart rate are samples. Map: OpenFreeMap © OpenMapTiles, data from OpenStreetMap.</footer>
 <script>
-const PLACES=/*DATA*/;
-const GROUPS={place:['Place (real data)',PLACES.map(p=>p.name)],mode:['Screen',['Active','Always-on']]};
-const q=new URLSearchParams(location.search),f=document.getElementById('f');
-f.innerHTML=Object.entries(GROUPS).map(([k,[t,o]])=>`<fieldset><legend>${t}</legend><div class="opts">${o.map((v,i)=>`<label><input type="radio" name="${k}" value="${v}" ${(q.get(k)||o[0])==v?'checked':''}><span>${v}</span></label>`).join('')}</div></fieldset>`).join('')
- +'<div class="real"><svg class="watch" id="s" viewBox="0 0 450 450" aria-hidden="true"></svg><div>About actual size (44 mm)<br><span id="span"></span></div></div>';
-const toPath=l=>{let d='M';for(let i=0;i<l.length;i+=2)d+=(i?'l':'')+l[i]/10+' '+l[i+1]/10;return d};
-const levels=PLACES.map(p=>{const m={};p.lines.forEach((l,i)=>(m[p.heights[i]]??=[]).push(toPath(l)));return Object.entries(m).map(([h,d])=>[+h,d.join('')])});
-const water=PLACES.map(p=>p.water.map(s=>`<path d="${s.map(r=>toPath(r)+'Z').join('')}"/>`).join(''));
-function face(id){
- const v=Object.fromEntries(new FormData(f)),aod=v.mode!='Active',i=PLACES.findIndex(p=>p.name==v.place);
- const n=new Date(),z=x=>String(x).padStart(2,'0');
- const time=z(n.getHours())+':'+z(n.getMinutes()),date=z(n.getDate())+'/'+z(n.getMonth()+1)+'/'+n.getFullYear();
- const day=['SUN','MON','TUE','WED','THU','FRI','SAT'][n.getDay()];
- const stat=(b,at)=>`<text font-size="20" font-weight="400" fill="#fff" letter-spacing=".5"><textPath href="#r${id}" startOffset="${at}%">${b}</textPath></text>`;
- let o=`<defs><clipPath id="c${id}"><circle cx="225" cy="225" r="225"/></clipPath>
- <radialGradient id="g${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="170" gradientTransform="translate(258 128) scale(1 .55)"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".6" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff"/></radialGradient>
- <path id="r${id}" d="M22 225A203 203 0 0 0 428 225"/></defs><g clip-path="url(#c${id})"><rect width="450" height="450"/>
- <g fill="none" stroke="url(#g${id})" stroke-linejoin="round">${levels[i].map(([h,d])=>`<path d="${d}" opacity="${(aod?.37:1)*(.26+.74*h)}"/>`).join('')}</g>
- ${aod?'':`<g fill="#0a2450">${water[i]}</g>`}
- <circle cx="225" cy="225" r="4" fill="#fff" fill-opacity="${aod?.6:1}" stroke="#000" stroke-width="2.5"/>
- <path d="M225 4L230.5 15.5L225 12.5L219.5 15.5Z" fill="#fff" fill-opacity="${aod?.35:.7}" stroke="#000" stroke-width="3" paint-order="stroke"/>
- <g font-family="Jost,sans-serif" text-anchor="middle">
- <text x="362" y="138" text-anchor="end" font-size="92" font-weight="200" fill="${aod?'#b4b4b4':'#fff'}">${time}</text>
- <text x="360" y="173" text-anchor="end" font-size="20" font-weight="300" letter-spacing="1.5" fill="${aod?'#8a8a8a':'#d6d6d6'}">${day}&#160;&#160;${date}</text>`;
- if(!aod)o+=stat('84%',27.5)+stat('6412 steps',50)+stat('62 bpm',72.5);
- document.getElementById(id).innerHTML=o+'</g></g>';
- document.getElementById('span').textContent='Map is '+(PLACES[i].span/1000)+' km across';
-}
-const draw=()=>{face('w');face('s')};f.addEventListener('change',draw);draw();setInterval(draw,20000);
+const PLACES=/*DATA*/,SHADE="/*SHADE*/";
+const G={place:['Place (real data)',PLACES.map(p=>p.name)],width:['Map width',['1.2 km','2 km','3 km'],1],dot:['Location marker',['White','Sky blue','Bright blue','Cyan'],1],ring:['Ring around the marker',['Off','Black','White'],0],dull:['Road brightness',['Before','Slightly dulled','Duller'],2],patch:['Patch behind bottom row',['Off','Soft','Stronger'],1],style:['Style',['White','Warm main roads (preview only)']],mode:['Screen',['Active','Always-on']]};
+// Every layer is independent. "on" = ticked at the start.
+const L={main:['Main roads',1],side:['Side streets',1],path:['Paths',1],rail:['Railways',1],water:['Water',1],park:['Parks',1],bld:['Buildings',0],con:['Contours',0]};
+const f=document.getElementById('f');
+document.getElementById('defs').innerHTML=PLACES.map((p,i)=>Object.entries(p.d).map(([c,d])=>`<path id="P${i}${c}" d="${d}"/>`).join('')).join('');
+const group=([k,[t,o,d=0]])=>`<fieldset><legend>${t}</legend><div class="opts">${o.map((v,i)=>`<label class="o"><input type="radio" name="${k}" value="${i}" ${i==d?'checked':''}><span>${v}</span></label>`).join('')}</div></fieldset>`,[first,...rest]=Object.entries(G);
+f.innerHTML=group(first)+`<fieldset><legend>Map layers (tick any)</legend><div class="checks">${Object.entries(L).map(([k,[t,on]])=>`<label><input type="checkbox" name="layers" value="${k}" ${on?'checked':''}>${t}</label>`).join('')}</div></fieldset>`+rest.map(group).join('')+'<label>Turn the watch<input type="range" name="turn" min="-180" max="180" value="0"></label><div class="real"><svg class="watch" id="s" viewBox="0 0 450 450" aria-hidden="true"></svg><div>About actual size (44 mm)</div></div>';
+// class: [width in px on a 450 px face at 2 km, opacity]
+const W={PATH:[.5,.22],SERVICE:[.5,.25],MINOR:[.9,.42],TERTIARY:[1.3,.58],SECONDARY:[1.6,.7],PRIMARY:[1.9,.8],MOTORWAY:[2.2,.88]},WARM={MOTORWAY:'#ffb454',PRIMARY:'#ffcb85',SECONDARY:'#f3ddbd'};
+const HAS={main:['MOTORWAY','PRIMARY','SECONDARY'],side:['TERTIARY','MINOR','SERVICE'],path:['PATH'],rail:['RAILWAY'],water:['WATER','STREAM'],park:['PARK'],bld:['BUILDING'],con:['CONTOUR']};
+const shown=v=>Object.keys(L).filter(k=>v.layers.includes(k)&&HAS[k].some(c=>near[v.place][c]<2200/[2.5,1.5,1][v.width])&&!(v.mode==1&&['water','park','bld'].includes(k)));
+const read=()=>({...Object.fromEntries(new FormData(f)),layers:new FormData(f).getAll('layers')});
+// How near the centre each layer comes, so that titles name only what is inside the circle.
+const near=PLACES.map(p=>Object.fromEntries(Object.entries(p.d).map(([c,d])=>{let x=0,y=0,m=1e9;for(const [,k,a,b] of d.matchAll(/([Ml])(-?\d+) (-?\d+)/g)){if(k=='M'){x=+a;y=+b}else{x+=+a;y+=+b}m=Math.min(m,Math.hypot(x,y))}return [c,m]})));
+const DOT=['#ffffff','#5cb3ff','#2b8cff','#35d6ff'];
+// White ring: a black hairline outside keeps it apart from roads. A white dot also needs a black gap inside, or the ring would vanish.
+const marker=v=>{const c=(r,f)=>`<circle cx="225" cy="225" r="${r}" fill="${f}"/>`,col=DOT[v.dot],R=v.dot==0?4:5;
+ return v.ring==2?c(7.5,'#000')+c(6.2,'#fff')+(v.dot==0?c(4.6,'#000')+c(3,col):c(4.2,col)):(v.ring==1?c(R+1.25,'#000'):'')+c(v.ring==1?R-1.25:R,col)};
+function face(id,v=read()){
+ const D=PLACES[v.place].d,aod=v.mode==1,z=[2.5,1.5,1][v.width],bold=[1.25,1,.8][v.width],dim=[1,.68,.48][v.dull],on=k=>v.layers.includes(k);
+ const use=(c,a)=>D[c]?`<use href="#P${v.place}${c}" ${a}/>`:'',fill=(c,col)=>use(c,`fill="${col}"`);
+ const line=(c,w,col,o,x='')=>use(c,`fill="none" stroke="${col}" stroke-opacity="${o.toFixed(2)}" stroke-width="${w*10/z}" stroke-linejoin="round" ${x}`);
+ // Where no main road is shown, the smaller lines have nothing to compete with and may be brighter.
+ const quiet=!shown(v).includes('main'),up=quiet?2.2:1;
+ let m='';
+ if(!aod){if(on('park'))m+=fill('PARK','#0d2414');if(on('bld'))m+=fill('BUILDING','#202020')}
+ if(on('con'))m+=line('CONTOUR',1,'#d9a566',(quiet?1:.8)*dim);
+ if(!aod&&on('water'))m+=fill('WATER','#0a2450')+line('STREAM',1.2,'#0a2450',1);
+ if(on('rail'))m+=line('RAILWAY',quiet?1.3:.9,'#fff',.38*dim*up,`stroke-dasharray="${40/z} ${25/z}"`);
+ for(const c in W){if(!on({PATH:'path',MOTORWAY:'main',PRIMARY:'main',SECONDARY:'main'}[c]||'side'))continue;m+=line(c,W[c][0]*bold*(c=='PATH'&&quiet?1.6:1),v.style==1&&WARM[c]||'#fff',Math.min(.88,W[c][1]*up)*dim)}
+ const n=new Date(),p=x=>String(x).padStart(2,'0'),day=['SUN','MON','TUE','WED','THU','FRI','SAT'][n.getDay()];
+ const st=(b,at,a)=>`<text text-anchor="${a}" font-size="20" font-weight="400" fill="#fff" letter-spacing=".5" stroke="#000" stroke-width="4" stroke-linejoin="round" paint-order="stroke"><textPath href="#r${id}" startOffset="${at}%">${b}</textPath></text>`;
+ document.getElementById(id).innerHTML=`<defs><clipPath id="c${id}"><circle cx="225" cy="225" r="225"/></clipPath><filter id="b${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="450" height="500"><feGaussianBlur stdDeviation="9"/></filter><path id="r${id}" d="M22 225A203 203 0 0 0 428 225"/></defs><g clip-path="url(#c${id})"><rect width="450" height="450"/>
+ <g transform="translate(225 225) rotate(${-v.turn}) scale(${z/10})" opacity="${aod?.51:1}">${m}</g><image href="${SHADE}" width="450" height="450"/>${aod||v.patch==0?"":`<path d="M72.7 362.2 A205 205 0 0 0 377.3 362.2" fill="none" stroke="#000" stroke-width="36" stroke-linecap="round" opacity="${[0,.65,.88][v.patch]}" filter="url(#b${id})"/>`}
+ <g opacity="${aod?.6:1}">${marker(v)}</g>
+ <path transform="rotate(${-v.turn} 225 225)" d="M225 4L230.5 15.5L225 12.5L219.5 15.5Z" fill="#fff" fill-opacity="${aod?.35:.7}" stroke="#000" stroke-width="3" paint-order="stroke"/>
+ <g font-family="JostF" text-anchor="middle"><text x="225" y="138" font-size="92" font-weight="200" fill="${aod?'#b4b4b4':'#fff'}">${p(n.getHours())}:${p(n.getMinutes())}</text><text x="225" y="173" font-size="20" font-weight="300" letter-spacing="1.5" fill="${aod?'#8a8a8a':'#d6d6d6'}">${day}&#160;&#160;${p(n.getDate())}/${p(n.getMonth()+1)}/${n.getFullYear()}</text>${aod?'':st('84%',32.8,'end')+st('6412 steps',50,'middle')+st('62 bpm',67.2,'start')}</g></g>`}
+const opt=(k,v)=>G[k][1][v[k]];
+const DULL=['Full-brightness','Slightly dulled','Duller'],PATCH=['no patch','soft patch','stronger patch'];
+// Titles list what is really shown: areas are left out of the always-on screen, and a place may lack a layer.
+const list=v=>{const s=shown(v).map(k=>L[k][0].toLowerCase()+(k=='con'?` every ${PLACES[v.place].step} m`:''));return s.length?s.join(', '):'no map layers'};
+const cap=s=>s[0].toUpperCase()+s.slice(1),look=v=>`${DULL[v.dull].toLowerCase()} lines${v.style==1?', warm main roads':''}`;
+const title=v=>`${opt('place',v)}, ${opt('width',v)} wide`;
+const sub=v=>`${cap(list(v))} · ${v.mode==1?'always-on screen':PATCH[v.patch]} · ${look(v)} · ${opt('dot',v).toLowerCase()} marker, ${['no ring','black ring','white ring'][v.ring]}`;
+const draw=()=>{const v=read();t.textContent=title(v);u.textContent=sub(v);face('w');face('s')};
+const t=document.getElementById('t'),u=document.getElementById('u'),B={place:0,width:1,dull:2,patch:1,style:0,layers:['main','side','path','rail','water','park'],mode:0,turn:0,dot:1,ring:0};
+const ROWS=[...['No ring','Black ring','White ring'].map((t,i)=>[t+', close-up on a street (New York)',G.dot[1].map((n,k)=>[{place:1,dot:k,ring:i,zoom:1},n+', '+t.toLowerCase()])]),
+['Sky blue by water, close-up (Amsterdam)',['No ring','Black ring','White ring'].map((t,i)=>[{place:3,ring:i,zoom:1},'Sky blue, '+t.toLowerCase()])],
+['Sky blue, whole face',['No ring','Black ring','White ring'].map((t,i)=>[{ring:i},'Sky blue, '+t.toLowerCase()])],
+['Layer combinations, city',[
+ [{layers:['main','side','path','rail','water','park']},'Everyday (default)'],[{layers:['main','water']},'Minimal'],[{layers:['main','side','path','water','park','con']},'Streets over contours'],
+ [{place:3,width:2,layers:['main','rail','water']},'Getting around'],[{layers:['main','side','bld','water','park'],width:0},'City blocks, closer in'],[{layers:Object.keys(L)},'Everything on']].map(([o,h])=>[{place:2,...o},h])],
+['Layer combinations, mountains',[[{},'Everyday (default)'],[{layers:['path','water','park','con']},'Hiking'],[{layers:['con','water']},'Terrain only']].map(([o,h])=>[{place:4,...o},h])],
+['Streets over contours in other places',[[{place:0},'São Paulo'],[{place:1},'New York'],[{place:3},'Amsterdam']].map(([o,h])=>[{layers:['main','side','path','water','park','con'],...o},h])],
+['Each layer on its own',Object.keys(L).map(k=>[{place:k=='rail'?4:k=='bld'?1:2,layers:[k]},L[k][0]+' only'])]];
+const g=document.getElementById('g');let n=0;const todo=[];
+g.innerHTML=ROWS.map(([name,vs])=>`<div><h2>${name}</h2><div class="row${vs[0][0].zoom?" five":""}">${vs.map(([o,hd])=>{const v={...B,...o},id='m'+n++;todo.push([id,v]);return `<figure><figcaption><h3>${hd}</h3><p>${v.zoom?`${opt('place',v)}, middle third of the face`:title(v)+'<br>'+sub(v)}</p></figcaption><svg class="watch" id="${id}" viewBox="${v.zoom?"150 150 150 150":"0 0 450 450"}" role="img" aria-label="${title(v)}, ${sub(v)}"></svg></figure>`}).join('')}</div></div>`).join('');
+todo.forEach(a=>face(...a));f.addEventListener('input',draw);draw();setInterval(draw,20000);
 </script></body></html>
