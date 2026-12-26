@@ -43,9 +43,9 @@
             </Complication>
         </ComplicationSlot>
 
-        <PartText x="60" y="150" width="300" height="32">
+        <PartText x="75" y="150" width="300" height="32">
             <Variant mode="AMBIENT" target="alpha" value="150" />
-            <Text align="END">
+            <Text align="CENTER">
                 <Font family="jost_light" size="20" color="#D6D6D6" letterSpacing="0.07">
                     <Upper>
                         <Template>%s  %s/%s/%s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY_Z]" /><Parameter expression="[MONTH_Z]" /><Parameter expression="[YEAR]" /></Template>
@@ -54,18 +54,19 @@
             </Text>
         </PartText>
 
-        <DigitalClock x="62" y="46" width="300" height="120">
+        <DigitalClock x="75" y="46" width="300" height="120">
             <Variant mode="AMBIENT" target="alpha" value="180" />
-            <TimeText format="hh:mm" hourFormat="24" align="END" x="0" y="0" width="300" height="120">
+            <TimeText format="hh:mm" hourFormat="24" align="CENTER" x="0" y="0" width="300" height="120">
                 <Font family="jost_extralight" size="92" color="#FFFFFF" />
             </TimeText>
         </DigitalClock>
 
         <!-- Battery, steps, heart rate along the lower rim: hidden on the always-on screen. -->
+        <!-- Battery and heart rate are pinned 31 degrees either side of the bottom and grow outwards, so the gaps beside the steps stay equal. -->
         <Group name="stats" x="0" y="0" width="450" height="450">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <PartText x="0" y="0" width="450" height="450">
-                <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="240" endAngle="201" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="250" endAngle="211" direction="COUNTER_CLOCKWISE" align="END">
                     <Font family="jost_regular" size="20" color="#FFFFFF" letterSpacing="0.025"><Template>%d%%<Parameter expression="[BATTERY_PERCENT]" /></Template></Font>
                 </TextCircular>
             </PartText>
@@ -78,14 +79,14 @@
                 <Expressions><Expression name="hasPulse">round([HEART_RATE]) &gt; 0</Expression></Expressions>
                 <Compare expression="hasPulse">
                     <PartText x="0" y="0" width="450" height="450">
-                        <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="159" endAngle="120" direction="COUNTER_CLOCKWISE" align="CENTER">
+                        <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="149" endAngle="110" direction="COUNTER_CLOCKWISE" align="START">
                             <Font family="jost_regular" size="20" color="#FFFFFF" letterSpacing="0.025"><Template>%d bpm<Parameter expression="round([HEART_RATE])" /></Template></Font>
                         </TextCircular>
                     </PartText>
                 </Compare>
                 <Default>
                     <PartText x="0" y="0" width="450" height="450">
-                        <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="159" endAngle="120" direction="COUNTER_CLOCKWISE" align="CENTER">
+                        <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="149" endAngle="110" direction="COUNTER_CLOCKWISE" align="START">
                             <Font family="jost_regular" size="20" color="#FFFFFF" letterSpacing="0.025"><Template>%s bpm<Parameter expression="&quot;--&quot;" /></Template></Font>
                         </TextCircular>
                     </PartText>
