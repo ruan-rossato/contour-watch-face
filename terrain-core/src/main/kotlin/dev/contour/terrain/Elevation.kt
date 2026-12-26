@@ -69,8 +69,8 @@ class TileBlock<T : Any>(val columns: IntRange, val rows: IntRange, private val 
     }
 }
 
-/** Samples elevations across the view. Null if any tile is missing. */
-fun sampleGrid(source: TileSource, view: View, zoom: Int, size: Int): HeightGrid? {
+/** Samples elevations across the view, multiplied by [scale]. Null if any tile is missing. */
+fun sampleGrid(source: TileSource, view: View, zoom: Int, size: Int, scale: Float = 1f): HeightGrid? {
     val tiles = TileBlock.load(view, zoom, margin = 3, source::load) ?: return null
     val spanPx = view.span(zoom)
     // -0.5: tile values sit at pixel centres.
@@ -95,7 +95,7 @@ fun sampleGrid(source: TileSource, view: View, zoom: Int, size: Int): HeightGrid
             bSpline((sx - ix).toFloat(), wx)
             var sum = 0f
             for (j in 0..3) for (i in 0..3) sum += wx[i] * wy[j] * elevation(ix + i - 1, iy + j - 1)
-            out[gy * size + gx] = sum
+            out[gy * size + gx] = sum * scale
         }
     }
     return HeightGrid(size, out)

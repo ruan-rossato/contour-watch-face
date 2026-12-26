@@ -2,4 +2,21 @@
 <resources>
     <string name="face_name">Contour</string>
     <string name="map_slot">Map</string>
+    <string name="colours">Colours</string>
+    <string name="colour_grey">Grey</string>
+    <string name="colour_sand">Sand</string>
+    <string name="colour_moss">Moss</string>
+    <string name="colour_ice">Ice</string>
+    <string name="colour_night">Night red</string>
+    <string name="date_format">Date</string>
+    <string name="date_dmy">Day/month/year</string>
+    <string name="date_mdy">Month/day/year</string>
+    <string name="date_ymd">Year-month-day</string>
+    <string name="time_format">Time</string>
+    <string name="time_24">24 hours</string>
+    <string name="time_12">12 hours</string>
+    <string name="altitude">Altitude</string>
+    <string name="strip_left">Bottom left</string>
+    <string name="strip_middle">Bottom</string>
+    <string name="strip_right">Bottom right</string>
 </resources>

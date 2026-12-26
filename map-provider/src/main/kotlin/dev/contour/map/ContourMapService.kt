@@ -62,11 +62,11 @@ class ContourMapService : SuspendingComplicationDataSourceService() {
     }
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? =
-        if (type == ComplicationType.RANGED_VALUE) {
-            Icon.createWithResource(this, R.drawable.ic_contour).let { complication(it, it) }
-        } else null
+        if (type != ComplicationType.RANGED_VALUE) null
+        else MapRepository(applicationContext).lastImages()?.let { complication(it) }
+            ?: Icon.createWithResource(this, R.drawable.ic_contour).let { complication(it, it, "") }
 
-    private fun complication(images: MapImages) = complication(images.lines.asIcon(), images.water.asIcon())
+    private fun complication(images: MapImages) = complication(images.lines.asIcon(), images.water.asIcon(), images.altitude)
 
     private fun ByteArray.asIcon() = Icon.createWithData(this, 0, size)
 
@@ -74,16 +74,14 @@ class ContourMapService : SuspendingComplicationDataSourceService() {
      * RANGED_VALUE is the type that carries both pictures and a number, here how far to turn them.
      * The place meant for an always-on picture holds the water; the face knows.
      */
-    private fun complication(lines: Icon, water: Icon): ComplicationData {
-        val refreshOnTap = PendingIntent.getActivity(
-            this, 0, Intent(this, RefreshActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
-        )
+    private fun complication(lines: Icon, water: Icon, altitude: String): ComplicationData {
         return RangedValueComplicationData.Builder(
             value = -CompassService.heading.toFloat(), min = -MOST_TURNING, max = MOST_TURNING,
             contentDescription = PlainComplicationText.Builder(getString(R.string.map_description)).build(),
         )
+            .setText(PlainComplicationText.Builder(altitude).build())
             .setMonochromaticImage(MonochromaticImage.Builder(lines).setAmbientImage(water).build())
-            .setTapAction(refreshOnTap)
+            .setTapAction(zoomOnTap(this))
             .build()
     }
 
@@ -111,8 +109,15 @@ class ContourMapService : SuspendingComplicationDataSourceService() {
         @Synchronized
         fun startRefresh(repository: MapRepository, gpsWaitMillis: Long): Deferred<Boolean> =
             running?.takeIf { it.isActive } ?: background.async { repository.refresh(gpsWaitMillis) }.also { running = it }
+
+        /** Finishes even if the screen that asked for it closes. */
+        fun startZoom(repository: MapRepository): Deferred<Boolean> = background.async { repository.zoomNext() }
+        fun startRedraw(repository: MapRepository): Deferred<Boolean> = background.async { repository.redraw() }
     }
 }
+
+fun zoomOnTap(context: Context): PendingIntent =
+    PendingIntent.getActivity(context, 0, Intent(context, ZoomActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
 
 fun requestMapUpdate(context: Context) = ComplicationDataSourceUpdateRequester
     .create(context, ComponentName(context, ContourMapService::class.java))

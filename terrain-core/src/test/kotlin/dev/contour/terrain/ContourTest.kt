@@ -73,16 +73,47 @@ class ContourTest {
         assertEquals(1_200.0, assertNotNull(ContourMapper.build(ramp(0.4), dry, 0.0, 0.01)).view.spanMetres)
     }
 
-    @Test fun `lines are 5 m apart, or 10 m where that would fill in`() {
+    @Test fun `lines are 5 m apart, or more where that would fill in`() {
         fun steps(grade: Double) = assertNotNull(ContourMapper.build(ramp(grade), dry, 0.0, 0.01)).lines
             .map { it.elevation }.distinct().sorted().zipWithNext { a, b -> b - a }.toSet()
         assertEquals(setOf(5), steps(0.01))
         assertEquals(setOf(5), steps(0.3))
-        assertEquals(setOf(10), steps(0.8))
+        assertEquals(setOf(10), steps(0.5))
+        assertEquals(setOf(20), steps(0.8))
+    }
+
+    @Test fun `the gap worked out from steepness matches the lines drawn`() {
+        val hills = grid(181) { x, y -> 300f + 80 * kotlin.math.sin(x / 9f) * kotlin.math.cos(y / 13f) + x / 2f }
+        val drawn = traceContours(hills, 5).sumOf { l ->
+            (2 until l.points.size step 2).sumOf { hypot(l.points[it] - l.points[it - 2], l.points[it + 1] - l.points[it - 1]).toDouble() }
+        }
+        assertEquals(1 / drawn, lineGap(hills, 5), 0.03 / drawn)
+        assertEquals(Double.POSITIVE_INFINITY, lineGap(grid(20) { x, _ -> -5f * x }, 5))
+    }
+
+    @Test fun `zooming out shows more ground with lines further apart in height`() {
+        fun map(zoom: Zoom, units: Units = Units.METRES) =
+            assertNotNull(ContourMapper.build(ramp(0.05), dry, 0.0, 0.01, zoom, units))
+        val normal = map(Zoom.NORMAL); val wide = map(Zoom.WIDE); val close = map(Zoom.CLOSE)
+        assertEquals(normal.view.spanMetres * 4, wide.view.spanMetres)
+        assertEquals(normal.view.spanMetres * 0.4, close.view.spanMetres, 1e-6)
+        assertEquals(5, normal.interval)
+        assertTrue(wide.interval > normal.interval)
+        assertEquals(5, close.interval)
+        assertEquals(setOf(normal.altitude), setOf(wide.altitude, close.altitude))
+        for (m in listOf(normal, wide, close)) assertTrue(m.lines.all { it.elevation % m.interval == 0 })
+    }
+
+    @Test fun `heights and lines come in feet when asked`() {
+        val metres = assertNotNull(ContourMapper.build(ramp(0.05), dry, 0.0, 0.01))
+        val feet = assertNotNull(ContourMapper.build(ramp(0.05), dry, 0.0, 0.01, units = Units.FEET))
+        assertEquals(metres.altitude * 3.28084, feet.altitude.toDouble(), 2.0)
+        assertEquals(20, feet.interval)
+        assertTrue(feet.lines.all { it.elevation % 20 == 0 })
     }
 
     @Test fun `relative height runs from lowest to highest line`() {
-        fun map(vararg levels: Int) = ContourMap(View(0.0, 0.0, 1000.0), levels.map { ContourLine(it, FloatArray(4)) }, null)
+        fun map(vararg levels: Int) = ContourMap(View(0.0, 0.0, 1000.0), levels.map { ContourLine(it, FloatArray(4)) }, 10, 730, null)
         val hills = map(730, 780, 830)
         assertEquals(listOf(0f, .5f, 1f), listOf(730, 780, 830).map(hills::relativeHeight))
         assertEquals(1f, map(10).relativeHeight(10))

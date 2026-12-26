@@ -2,12 +2,11 @@ package dev.contour.terrain
 
 import kotlin.math.ceil
 import kotlin.math.floor
-import kotlin.math.hypot
 
 /** One line of constant elevation; [points] is x0,y0,x1,y1... in 0..1 view coordinates. */
 class ContourLine(val elevation: Int, val points: FloatArray)
 
-/** Traces every multiple of [interval] metres above sea level. */
+/** Traces every multiple of [interval] above sea level. */
 fun traceContours(grid: HeightGrid, interval: Int): List<ContourLine> {
     val lowest = grid.values.min()
     val highest = grid.values.max()
@@ -86,13 +85,4 @@ private fun traceLevel(grid: HeightGrid, level: Int): List<ContourLine> {
     links.filterValues { it[1] == -1 }.keys.forEach { if (it !in used) walk(it) } // open lines first
     links.keys.forEach { if (it !in used) walk(it) }
     return lines
-}
-
-/** Mean gap between neighbouring lines, as a fraction of the view width. */
-fun meanLineGap(lines: List<ContourLine>): Double {
-    var length = 0.0
-    for (line in lines) for (i in 2 until line.points.size step 2) {
-        length += hypot(line.points[i] - line.points[i - 2], line.points[i + 1] - line.points[i - 1])
-    }
-    return if (length == 0.0) Double.POSITIVE_INFINITY else 1.0 / length
 }

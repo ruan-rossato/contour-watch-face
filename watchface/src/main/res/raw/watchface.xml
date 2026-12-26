@@ -2,6 +2,26 @@
 <WatchFace width="450" height="450" clipShape="CIRCLE">
     <Metadata key="CLOCK_TYPE" value="DIGITAL" />
     <Metadata key="PREVIEW_TIME" value="10:09:00" />
+    <UserConfigurations>
+        <!-- Colours: lines, water, main text, second text. -->
+        <ColorConfiguration id="theme" displayName="colours" defaultValue="grey">
+            <ColorOption id="grey" displayName="colour_grey" colors="#FFFFFF #0A2450 #FFFFFF #D6D6D6" />
+            <ColorOption id="sand" displayName="colour_sand" colors="#F2C98A #0D3340 #FFF3DF #D9C3A0" />
+            <ColorOption id="moss" displayName="colour_moss" colors="#BCEB9C #0B3038 #F1FAEA #B9CFAB" />
+            <ColorOption id="ice" displayName="colour_ice" colors="#A6D8FF #0B2A6B #EEF7FF #A9C6DE" />
+            <ColorOption id="night" displayName="colour_night" colors="#FF4A3A #2E0808 #FF5A48 #C93A2C" />
+        </ColorConfiguration>
+        <ListConfiguration id="date" displayName="date_format" defaultValue="dmy">
+            <ListOption id="dmy" displayName="date_dmy" />
+            <ListOption id="mdy" displayName="date_mdy" />
+            <ListOption id="ymd" displayName="date_ymd" />
+        </ListConfiguration>
+        <ListConfiguration id="hours" displayName="time_format" defaultValue="h24">
+            <ListOption id="h24" displayName="time_24" />
+            <ListOption id="h12" displayName="time_12" />
+        </ListConfiguration>
+        <BooleanConfiguration id="altitude" displayName="altitude" defaultValue="TRUE" />
+    </UserConfigurations>
     <Scene backgroundColor="#FF000000">
 
         <!-- Contour lines and water, drawn by the companion app (map-provider). -->
@@ -13,7 +33,7 @@
             <BoundingOval x="0" y="0" width="450" height="450" />
             <Complication type="RANGED_VALUE">
                 <!-- The value is the angle that puts the wearer's direction at the top. -->
-                <PartImage x="0" y="0" width="450" height="450">
+                <PartImage x="0" y="0" width="450" height="450" tintColor="[CONFIGURATION.theme.0]">
                     <Transform target="angle" value="[COMPLICATION.RANGED_VALUE_VALUE]"><Animation duration="0.6" fps="30" interpolation="EASE_OUT" /></Transform>
                     <Variant mode="AMBIENT" target="alpha" value="95" />
                     <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -21,13 +41,13 @@
                 <!-- Dims the lines behind the time and date, and stays put while the map turns. -->
                 <PartImage x="0" y="0" width="450" height="450"><Image resource="clock_shade" /></PartImage>
                 <!-- Water, sent in the always-on picture's place. Not shown on the always-on screen, to limit lit pixels. -->
-                <PartImage x="0" y="0" width="450" height="450">
+                <PartImage x="0" y="0" width="450" height="450" tintColor="[CONFIGURATION.theme.1]">
                     <Transform target="angle" value="[COMPLICATION.RANGED_VALUE_VALUE]"><Animation duration="0.6" fps="30" interpolation="EASE_OUT" /></Transform>
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE_AMBIENT]" />
                 </PartImage>
                 <!-- Arrowhead on the rim, pointing north. -->
-                <PartImage x="0" y="0" width="450" height="450" alpha="180">
+                <PartImage x="0" y="0" width="450" height="450" alpha="180" tintColor="[CONFIGURATION.theme.2]">
                     <Transform target="angle" value="[COMPLICATION.RANGED_VALUE_VALUE]"><Animation duration="0.6" fps="30" interpolation="EASE_OUT" /></Transform>
                     <Variant mode="AMBIENT" target="alpha" value="90" />
                     <Image resource="north" />
@@ -38,59 +58,265 @@
                 </PartDraw>
                 <PartDraw x="219" y="219" width="12" height="12">
                     <Variant mode="AMBIENT" target="alpha" value="153" />
-                    <Ellipse x="3.25" y="3.25" width="5.5" height="5.5"><Fill color="#FFFFFFFF" /></Ellipse>
+                    <Ellipse x="3.25" y="3.25" width="5.5" height="5.5"><Fill color="[CONFIGURATION.theme.2]" /></Ellipse>
                 </PartDraw>
+                <!-- Height above sea level here. -->
+                <Group name="altitude" x="60" y="180" width="300" height="26">
+                    <BooleanConfiguration id="altitude">
+                        <BooleanOption id="TRUE">
+                            <PartText x="0" y="0" width="300" height="26">
+                                <Variant mode="AMBIENT" target="alpha" value="0" />
+                                <Text align="END">
+                                    <Font family="jost_light" size="18" color="[CONFIGURATION.theme.3]" letterSpacing="0.05"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+                                </Text>
+                            </PartText>
+                        </BooleanOption>
+                    </BooleanConfiguration>
+                </Group>
             </Complication>
         </ComplicationSlot>
 
-        <PartText x="60" y="150" width="300" height="32">
-            <Variant mode="AMBIENT" target="alpha" value="150" />
-            <Text align="END">
-                <Font family="jost_light" size="20" color="#D6D6D6" letterSpacing="0.07">
-                    <Upper>
-                        <Template>%s  %s/%s/%s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY_Z]" /><Parameter expression="[MONTH_Z]" /><Parameter expression="[YEAR]" /></Template>
-                    </Upper>
-                </Font>
-            </Text>
-        </PartText>
+        <ListConfiguration id="date">
+            <ListOption id="dmy">
+                <PartText x="60" y="150" width="300" height="32">
+                    <Variant mode="AMBIENT" target="alpha" value="150" />
+                    <Text align="END">
+                        <Font family="jost_light" size="20" color="[CONFIGURATION.theme.3]" letterSpacing="0.07">
+                            <Upper><Template>%s  %s/%s/%s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY_Z]" /><Parameter expression="[MONTH_Z]" /><Parameter expression="[YEAR]" /></Template></Upper>
+                        </Font>
+                    </Text>
+                </PartText>
+            </ListOption>
+            <ListOption id="mdy">
+                <PartText x="60" y="150" width="300" height="32">
+                    <Variant mode="AMBIENT" target="alpha" value="150" />
+                    <Text align="END">
+                        <Font family="jost_light" size="20" color="[CONFIGURATION.theme.3]" letterSpacing="0.07">
+                            <Upper><Template>%s  %s/%s/%s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[MONTH_Z]" /><Parameter expression="[DAY_Z]" /><Parameter expression="[YEAR]" /></Template></Upper>
+                        </Font>
+                    </Text>
+                </PartText>
+            </ListOption>
+            <ListOption id="ymd">
+                <PartText x="60" y="150" width="300" height="32">
+                    <Variant mode="AMBIENT" target="alpha" value="150" />
+                    <Text align="END">
+                        <Font family="jost_light" size="20" color="[CONFIGURATION.theme.3]" letterSpacing="0.07">
+                            <Upper><Template>%s  %s-%s-%s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[YEAR]" /><Parameter expression="[MONTH_Z]" /><Parameter expression="[DAY_Z]" /></Template></Upper>
+                        </Font>
+                    </Text>
+                </PartText>
+            </ListOption>
+        </ListConfiguration>
 
-        <DigitalClock x="62" y="46" width="300" height="120">
-            <Variant mode="AMBIENT" target="alpha" value="180" />
-            <TimeText format="hh:mm" hourFormat="24" align="END" x="0" y="0" width="300" height="120">
-                <Font family="jost_extralight" size="92" color="#FFFFFF" />
-            </TimeText>
-        </DigitalClock>
+        <ListConfiguration id="hours">
+            <ListOption id="h24">
+                <DigitalClock x="62" y="46" width="300" height="120">
+                    <Variant mode="AMBIENT" target="alpha" value="180" />
+                    <TimeText format="hh:mm" hourFormat="24" align="END" x="0" y="0" width="300" height="120">
+                        <Font family="jost_extralight" size="92" color="[CONFIGURATION.theme.2]" />
+                    </TimeText>
+                </DigitalClock>
+            </ListOption>
+            <ListOption id="h12">
+                <DigitalClock x="62" y="46" width="300" height="120">
+                    <Variant mode="AMBIENT" target="alpha" value="180" />
+                    <TimeText format="h:mm" hourFormat="12" align="END" x="0" y="0" width="300" height="120">
+                        <Font family="jost_extralight" size="92" color="[CONFIGURATION.theme.2]" />
+                    </TimeText>
+                </DigitalClock>
+            </ListOption>
+        </ListConfiguration>
 
-        <!-- Battery, steps, heart rate along the lower rim: hidden on the always-on screen. -->
-        <Group name="stats" x="0" y="0" width="450" height="450">
+        <!-- The bottom strip: three places the wearer fills, hidden on the always-on screen. -->
+        <ComplicationSlot slotId="1" name="strip_left" displayName="strip_left" x="0" y="0" width="450" height="450"
+            supportedTypes="SHORT_TEXT EMPTY" isCustomizable="TRUE">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <PartText x="0" y="0" width="450" height="450">
-                <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="240" endAngle="201" direction="COUNTER_CLOCKWISE" align="CENTER">
-                    <Font family="jost_regular" size="20" color="#FFFFFF" letterSpacing="0.025"><Template>%d%%<Parameter expression="[BATTERY_PERCENT]" /></Template></Font>
-                </TextCircular>
-            </PartText>
-            <PartText x="0" y="0" width="450" height="450">
-                <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
-                    <Font family="jost_regular" size="20" color="#FFFFFF" letterSpacing="0.025"><Template>%d steps<Parameter expression="[STEP_COUNT]" /></Template></Font>
-                </TextCircular>
-            </PartText>
-            <Condition>
-                <Expressions><Expression name="hasPulse">round([HEART_RATE]) &gt; 0</Expression></Expressions>
-                <Compare expression="hasPulse">
-                    <PartText x="0" y="0" width="450" height="450">
-                        <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="159" endAngle="120" direction="COUNTER_CLOCKWISE" align="CENTER">
-                            <Font family="jost_regular" size="20" color="#FFFFFF" letterSpacing="0.025"><Template>%d bpm<Parameter expression="round([HEART_RATE])" /></Template></Font>
-                        </TextCircular>
-                    </PartText>
-                </Compare>
-                <Default>
-                    <PartText x="0" y="0" width="450" height="450">
-                        <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="159" endAngle="120" direction="COUNTER_CLOCKWISE" align="CENTER">
-                            <Font family="jost_regular" size="20" color="#FFFFFF" letterSpacing="0.025"><Template>%s bpm<Parameter expression="&quot;--&quot;" /></Template></Font>
-                        </TextCircular>
-                    </PartText>
-                </Default>
-            </Condition>
-        </Group>
+            <DefaultProviderPolicy
+                primaryProvider="dev.contour.map/dev.contour.map.BatterySource" primaryProviderType="SHORT_TEXT"
+                defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT" />
+            <BoundingBox x="40" y="305" width="120" height="115" />
+            <Complication type="SHORT_TEXT">
+                <!-- The map app only names what it wants here; the face reads the live value itself. -->
+                <Condition>
+                    <Expressions>
+                        <Expression name="battery"><![CDATA[[COMPLICATION.TEXT] == "battery"]]></Expression>
+                        <Expression name="steps"><![CDATA[[COMPLICATION.TEXT] == "steps"]]></Expression>
+                        <Expression name="pulse"><![CDATA[[COMPLICATION.TEXT] == "bpm" && round([HEART_RATE]) > 0]]></Expression>
+                        <Expression name="noPulse"><![CDATA[[COMPLICATION.TEXT] == "bpm"]]></Expression>
+                        <Expression name="labelled"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] == null && [COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="battery">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="240" endAngle="201" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%d%%<Parameter expression="[BATTERY_PERCENT]" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="steps">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="240" endAngle="201" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%d steps<Parameter expression="[STEP_COUNT]" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="pulse">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="240" endAngle="201" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%d bpm<Parameter expression="round([HEART_RATE])" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="noPulse">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="240" endAngle="201" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%s bpm<Parameter expression="&quot;--&quot;" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="labelled">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="240" endAngle="201" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="240" endAngle="201" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                        <PartImage x="99" y="350" width="20" height="20" tintColor="[CONFIGURATION.theme.3]"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>
+                    </Default>
+                </Condition>
+            </Complication>
+        </ComplicationSlot>
+        <ComplicationSlot slotId="2" name="strip_middle" displayName="strip_middle" x="0" y="0" width="450" height="450"
+            supportedTypes="SHORT_TEXT EMPTY" isCustomizable="TRUE">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <DefaultProviderPolicy
+                primaryProvider="dev.contour.map/dev.contour.map.StepsSource" primaryProviderType="SHORT_TEXT"
+                defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT" />
+            <BoundingBox x="130" y="375" width="190" height="65" />
+            <Complication type="SHORT_TEXT">
+                <!-- The map app only names what it wants here; the face reads the live value itself. -->
+                <Condition>
+                    <Expressions>
+                        <Expression name="battery"><![CDATA[[COMPLICATION.TEXT] == "battery"]]></Expression>
+                        <Expression name="steps"><![CDATA[[COMPLICATION.TEXT] == "steps"]]></Expression>
+                        <Expression name="pulse"><![CDATA[[COMPLICATION.TEXT] == "bpm" && round([HEART_RATE]) > 0]]></Expression>
+                        <Expression name="noPulse"><![CDATA[[COMPLICATION.TEXT] == "bpm"]]></Expression>
+                        <Expression name="labelled"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] == null && [COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="battery">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%d%%<Parameter expression="[BATTERY_PERCENT]" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="steps">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%d steps<Parameter expression="[STEP_COUNT]" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="pulse">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%d bpm<Parameter expression="round([HEART_RATE])" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="noPulse">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%s bpm<Parameter expression="&quot;--&quot;" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="labelled">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                        <PartImage x="215" y="393" width="20" height="20" tintColor="[CONFIGURATION.theme.3]"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>
+                    </Default>
+                </Condition>
+            </Complication>
+        </ComplicationSlot>
+        <ComplicationSlot slotId="3" name="strip_right" displayName="strip_right" x="0" y="0" width="450" height="450"
+            supportedTypes="SHORT_TEXT EMPTY" isCustomizable="TRUE">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <DefaultProviderPolicy
+                primaryProvider="dev.contour.map/dev.contour.map.HeartRateSource" primaryProviderType="SHORT_TEXT"
+                defaultSystemProvider="HEART_RATE" defaultSystemProviderType="SHORT_TEXT" />
+            <BoundingBox x="290" y="305" width="120" height="115" />
+            <Complication type="SHORT_TEXT">
+                <!-- The map app only names what it wants here; the face reads the live value itself. -->
+                <Condition>
+                    <Expressions>
+                        <Expression name="battery"><![CDATA[[COMPLICATION.TEXT] == "battery"]]></Expression>
+                        <Expression name="steps"><![CDATA[[COMPLICATION.TEXT] == "steps"]]></Expression>
+                        <Expression name="pulse"><![CDATA[[COMPLICATION.TEXT] == "bpm" && round([HEART_RATE]) > 0]]></Expression>
+                        <Expression name="noPulse"><![CDATA[[COMPLICATION.TEXT] == "bpm"]]></Expression>
+                        <Expression name="labelled"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] == null && [COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="battery">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="159" endAngle="120" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%d%%<Parameter expression="[BATTERY_PERCENT]" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="steps">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="159" endAngle="120" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%d steps<Parameter expression="[STEP_COUNT]" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="pulse">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="159" endAngle="120" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%d bpm<Parameter expression="round([HEART_RATE])" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="noPulse">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="159" endAngle="120" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%s bpm<Parameter expression="&quot;--&quot;" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="labelled">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="159" endAngle="120" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="0" y="0" width="450" height="450">
+                            <TextCircular centerX="225" centerY="225" width="406" height="406" startAngle="159" endAngle="120" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="jost_regular" size="20" color="[CONFIGURATION.theme.2]" letterSpacing="0.025"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                        <PartImage x="331" y="350" width="20" height="20" tintColor="[CONFIGURATION.theme.3]"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>
+                    </Default>
+                </Condition>
+            </Complication>
+        </ComplicationSlot>
     </Scene>
 </WatchFace>

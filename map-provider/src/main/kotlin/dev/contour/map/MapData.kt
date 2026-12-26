@@ -2,6 +2,7 @@ package dev.contour.map
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.net.ConnectivityManager
 import android.util.Log
 import dev.contour.terrain.TILE_SIZE
 import dev.contour.terrain.TileSource
@@ -14,6 +15,7 @@ import java.net.URL
 
 /** Map data kept on disk: land barely changes, so places already visited work offline. */
 class MapData(context: Context) {
+    private val network = context.getSystemService(ConnectivityManager::class.java)
     private val folder = File(context.cacheDir, "tiles").apply { mkdirs() }
 
     /** Elevation from AWS Open Data. */
@@ -50,6 +52,7 @@ class MapData(context: Context) {
     }
 
     private fun download(url: String): ByteArray? {
+        if (network.activeNetwork == null) return null // rather than waiting for a timeout
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 15_000
         connection.readTimeout = 25_000

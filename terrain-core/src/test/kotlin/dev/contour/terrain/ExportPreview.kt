@@ -9,7 +9,7 @@ import kotlin.system.measureTimeMillis
 
 /**
  * Runs the real pipeline and writes lines and water as JSON (tenths of a 450-unit face).
- * Arguments: the output file, then places as "Name;lat;lon".
+ * Arguments: the output file, then places as "Name;lat;lon", optionally followed by ";WIDE" or ";CLOSE" and ";FEET".
  */
 fun main(args: Array<String>) {
     val terrain = TileSource { z, x, y ->
@@ -28,15 +28,17 @@ fun main(args: Array<String>) {
 
     val json = args.drop(1).toList().parallelStream().map { place ->
         val (name, lat, lon) = place.split(";")
+        val zoom = Zoom.entries.find { it.name in place.split(";") } ?: Zoom.NORMAL
+        val units = Units.entries.find { it.name in place.split(";") } ?: Units.METRES
         var built: ContourMap? = null
-        val ms = measureTimeMillis { built = ContourMapper.build(terrain, water, lat.toDouble(), lon.toDouble()) }
+        val ms = measureTimeMillis { built = ContourMapper.build(terrain, water, lat.toDouble(), lon.toDouble(), zoom, units) }
         val map = built ?: error("no terrain for $name")
         println("$name: ${map.view.spanMetres.toInt()} m wide, ${map.lines.size} lines, " +
-            "mean gap ${"%.1f".format(meanLineGap(map.lines) * 450)} px, ${map.water?.size} water shapes, $ms ms")
+            "one every ${map.interval} ${units.symbol}, altitude ${map.altitude}, ${map.water?.size} water shapes, $ms ms")
         val lines = map.lines.joinToString(",", "[", "]") { path(it.points) }
         val heights = map.lines.joinToString(",", "[", "]") { "%.2f".format(java.util.Locale.ROOT, map.relativeHeight(it.elevation)) }
         val shapes = map.water.orEmpty().joinToString(",", "[", "]") { s -> s.rings.joinToString(",", "[", "]") { path(it) } }
-        """{"name":"$name","span":${map.view.spanMetres.toInt()},"heights":$heights,"lines":$lines,"water":$shapes}"""
+        """{"name":"$name","zoom":"$zoom","span":${map.view.spanMetres.toInt()},"interval":"${map.interval} ${units.symbol}","altitude":"${map.altitude} ${units.symbol}","heights":$heights,"lines":$lines,"water":$shapes}"""
     }.toList()
     File(args[0]).writeText(json.joinToString(",", "[", "]"))
 }

@@ -6,6 +6,18 @@
     <string name="setup_button">Allow location</string>
     <string name="setup_drawing">Drawing the land around you…</string>
     <string name="setup_failed">No position or internet yet. The map will appear on the face once both are available, or tap the face to try again.</string>
-    <string name="setup_done">Ready. The map follows and turns with you on the Contour face.\n\nTerrain Tiles: registry.opendata.aws/terrain-tiles\n\nWater: OpenFreeMap © OpenMapTiles, data from OpenStreetMap</string>
+    <string name="setup_done">Ready. The map follows and turns with you on the Contour face. Tap it there to zoom.</string>
+    <string name="credits">\nTerrain Tiles: registry.opendata.aws/terrain-tiles\n\nWater: OpenFreeMap © OpenMapTiles, data from OpenStreetMap</string>
     <string name="compass_running">Turning the map with you</string>
+    <string name="zoom_normal">Normal</string>
+    <string name="zoom_wide">Wide</string>
+    <string name="zoom_close">Close</string>
+    <!-- For example: Wide · 8 km across, then: A line every 20 m -->
+    <string name="scale">%1$s · %2$s across\nA line every %3$s</string>
+    <string name="zoom_failed">Zooming here needs\ninternet the first time</string>
+    <string name="use_feet">Use feet</string>
+    <string name="use_metres">Use metres</string>
+    <string name="battery">Battery</string>
+    <string name="steps">Steps</string>
+    <string name="heart_rate">Heart rate</string>
 </resources>
