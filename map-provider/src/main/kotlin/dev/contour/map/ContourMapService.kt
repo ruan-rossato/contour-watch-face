@@ -23,7 +23,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Hands the contour image to the watch face, which cannot run code of its own. */
+/** Hands the map to the watch face, which cannot run code of its own. */
 class ContourMapService : SuspendingComplicationDataSourceService() {
 
     /** The face was just selected and has nothing to show yet. */
@@ -66,15 +66,15 @@ class ContourMapService : SuspendingComplicationDataSourceService() {
             Icon.createWithResource(this, R.drawable.ic_contour).let { complication(it, it) }
         } else null
 
-    private fun complication(images: MapImages) = complication(images.lines.asIcon(), images.water.asIcon())
+    private fun complication(images: MapImages) = complication(images.lines.asIcon(), images.areas.asIcon())
 
     private fun ByteArray.asIcon() = Icon.createWithData(this, 0, size)
 
     /**
      * RANGED_VALUE is the type that carries both pictures and a number, here how far to turn them.
-     * The place meant for an always-on picture holds the water; the face knows.
+     * The place meant for an always-on picture holds the water, parks and buildings; the face knows.
      */
-    private fun complication(lines: Icon, water: Icon): ComplicationData {
+    private fun complication(lines: Icon, areas: Icon): ComplicationData {
         val refreshOnTap = PendingIntent.getActivity(
             this, 0, Intent(this, RefreshActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
@@ -82,7 +82,7 @@ class ContourMapService : SuspendingComplicationDataSourceService() {
             value = -CompassService.heading.toFloat(), min = -MOST_TURNING, max = MOST_TURNING,
             contentDescription = PlainComplicationText.Builder(getString(R.string.map_description)).build(),
         )
-            .setMonochromaticImage(MonochromaticImage.Builder(lines).setAmbientImage(water).build())
+            .setMonochromaticImage(MonochromaticImage.Builder(lines).setAmbientImage(areas).build())
             .setTapAction(refreshOnTap)
             .build()
     }
@@ -105,6 +105,17 @@ class ContourMapService : SuspendingComplicationDataSourceService() {
             checkedAt = now
             val context = applicationContext
             background.launch { if (startRefresh(repository, GPS_WAIT_MS).await()) requestMapUpdate(context) }
+        }
+
+        /** Draws the map with the settings just chosen, also if the wearer leaves the app meanwhile. */
+        fun redraw(context: Context): Deferred<Boolean> {
+            val repository = MapRepository(context.applicationContext)
+            return background.async {
+                // The first may be a drawing that had already begun with the old settings.
+                repeat(2) { if (!repository.matchesSettings) startRefresh(repository, GPS_WAIT_MS).await() }
+                requestMapUpdate(context.applicationContext)
+                repository.matchesSettings
+            }
         }
 
         /** Joins a refresh already in progress instead of starting a second one. */

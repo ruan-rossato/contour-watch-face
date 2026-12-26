@@ -1,14 +1,17 @@
 """Puts exported map data into the design template: build.py lines.json out.html"""
-import json, pathlib, sys
+import base64, pathlib, sys
 
-def deltas(points):
-    """x0,y0 then steps from the previous point: much smaller than absolute coordinates."""
-    return points[:2] + [b - a for a, b in zip(points, points[2:])]
+here = pathlib.Path(__file__).parent
+res = here.parent / "watchface/src/main/res"
 
-places = json.loads(pathlib.Path(sys.argv[1]).read_text("utf8"))
-for place in places:
-    place["lines"] = [deltas(line) for line in place["lines"]]
-    place["water"] = [[deltas(ring) for ring in shape] for shape in place["water"]]
-page = pathlib.Path(__file__).with_name("template.html").read_text("utf8")
-data = json.dumps(places, separators=(",", ":"), ensure_ascii=False)
-pathlib.Path(sys.argv[2]).write_text(page.replace("/*DATA*/", data), "utf8")
+def data_uri(path, kind):
+    return f"data:{kind};base64," + base64.b64encode((res / path).read_bytes()).decode()
+
+fonts = "".join(
+    f"@font-face{{font-family:JostF;font-weight:{weight};src:url({data_uri(f'font/jost_{name}.ttf', 'font/ttf')})}}"
+    for weight, name in ((200, "extralight"), (300, "light"), (400, "regular")))
+page = (here / "template.html").read_text("utf8")
+page = page.replace("/*FONTS*/", fonts)
+page = page.replace("/*SHADE*/", data_uri("drawable-nodpi/clock_shade.png", "image/png"))
+page = page.replace("/*DATA*/", pathlib.Path(sys.argv[1]).read_text("utf8"))
+pathlib.Path(sys.argv[2]).write_text(page, "utf8")

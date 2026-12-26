@@ -1,54 +1,53 @@
 package dev.contour.terrain
 
-/** One body of water: outer rings and holes with opposite winding, as x0,y0,x1,y1... in view coordinates. */
-class WaterShape(val rings: List<FloatArray>)
-
-/** Supplies the encoded "water" layer of one vector tile: empty if the tile has none, null if unavailable. */
-fun interface WaterSource {
-    fun load(z: Int, x: Int, y: Int): ByteArray?
+/** One feature of a vector tile: polygons as rings with holes wound the other way, or lines. In 0..1 tile coordinates. */
+internal class TileFeature(val type: Int, val tags: Map<String, String?>, val parts: List<FloatArray>) {
+    companion object {
+        const val LINE = 2
+        const val POLYGON = 3
+    }
 }
 
-/** Water inside the view, or null if the data could not be loaded. */
-fun loadWater(source: WaterSource, view: View, zoom: Int): List<WaterShape>? {
-    val tiles = TileBlock.load(view, zoom, margin = 0, source::load) ?: return null
-    val span = view.span(zoom)
-    val left = view.left(zoom)
-    val top = view.top(zoom)
-    return tiles.rows.flatMap { row ->
-        tiles.columns.flatMap { column ->
-            decodeWater(tiles[column, row]).map { shape ->
-                WaterShape(shape.rings.map { ring ->
-                    FloatArray(ring.size) {
-                        if (it % 2 == 0) (((column + ring[it]) * TILE_SIZE - left) / span).toFloat()
-                        else (((row + ring[it]) * TILE_SIZE - top) / span).toFloat()
-                    }
-                })
-            }
+/** Keeps only the named layers of a Mapbox Vector Tile, so that the rest need not be stored. */
+fun extractLayers(tile: ByteArray, names: Set<String>): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    forEachLayer(tile) { name, layer ->
+        if (name in names) {
+            val bytes = layer.bytes()
+            out.write(LAYER shl 3 or 2)
+            var length = bytes.size
+            while (length ushr 7 != 0) { out.write(length and 0x7f or 0x80); length = length ushr 7 }
+            out.write(length)
+            out.write(bytes)
         }
     }
+    return out.toByteArray()
 }
 
-/** Cuts one named layer out of a Mapbox Vector Tile, so only that part needs storing. */
-fun extractLayer(tile: ByteArray, name: String): ByteArray {
+/** Decodes the features of the layers for which [wanted] is true. */
+internal fun decodeTile(tile: ByteArray, wanted: (String) -> Boolean): List<Pair<String, TileFeature>> {
+    val out = ArrayList<Pair<String, TileFeature>>()
+    forEachLayer(tile) { name, layer -> if (wanted(name)) decodeLayer(layer).mapTo(out) { name to it } }
+    return out
+}
+
+private const val LAYER = 3
+
+private fun forEachLayer(tile: ByteArray, action: (String, Protobuf) -> Unit) {
     val reader = Protobuf(tile)
     while (reader.next()) {
-        if (reader.field != 3) { reader.skip(); continue }
+        if (reader.field != LAYER) { reader.skip(); continue }
         val layer = reader.message()
         val probe = layer.copy()
-        while (probe.next()) if (probe.field == 1) { if (probe.string() == name) return layer.bytes() } else probe.skip()
+        while (probe.next()) if (probe.field == 1) { action(probe.string(), layer); break } else probe.skip()
     }
-    return ByteArray(0)
 }
 
-private const val POLYGON = 3
-
-/** Decodes a vector-tile layer into polygons in 0..1 tile coordinates, leaving out pools and covered water. */
-internal fun decodeWater(layer: ByteArray): List<WaterShape> {
+private fun decodeLayer(reader: Protobuf): List<TileFeature> {
     val features = ArrayList<Protobuf>()
     val keys = ArrayList<String>()
     val values = ArrayList<String?>()
     var extent = 4096
-    val reader = Protobuf(layer)
     while (reader.next()) when (reader.field) {
         2 -> features += reader.message()
         3 -> keys += reader.string()
@@ -61,7 +60,7 @@ internal fun decodeWater(layer: ByteArray): List<WaterShape> {
         5 -> extent = reader.varint()
         else -> reader.skip()
     }
-    return features.mapNotNull { feature ->
+    return features.map { feature ->
         var type = 0
         var tags = IntArray(0)
         var geometry = IntArray(0)
@@ -71,34 +70,39 @@ internal fun decodeWater(layer: ByteArray): List<WaterShape> {
             4 -> geometry = feature.packed()
             else -> feature.skip()
         }
-        val hidden = tags.toList().chunked(2).any { (key, value) ->
-            keys[key] == "class" && values[value] == "swimming_pool" || keys[key] == "brunnel" && values[value] == "tunnel"
-        }
-        if (type != POLYGON || hidden) null else WaterShape(decodeRings(geometry, extent.toFloat()))
+        val named = HashMap<String, String?>()
+        for (i in 0 until tags.size - 1 step 2) named[keys[tags[i]]] = values[tags[i + 1]]
+        TileFeature(type, named, decodeParts(geometry, extent.toFloat()))
     }
 }
 
 /** Geometry commands: 1 = move, 2 = line, 7 = close; coordinates are zigzag deltas. */
-private fun decodeRings(commands: IntArray, extent: Float): List<FloatArray> {
-    val rings = ArrayList<FloatArray>()
-    val ring = ArrayList<Float>()
+private fun decodeParts(commands: IntArray, extent: Float): List<FloatArray> {
+    val parts = ArrayList<FloatArray>()
+    var part = FloatArray(32)
+    var size = 0
     var i = 0
     var x = 0
     var y = 0
+    fun finish() {
+        if (size > 0) parts += part.copyOf(size)
+        size = 0
+    }
     while (i < commands.size) {
         val command = commands[i] and 7
         val count = commands[i++] ushr 3
-        if (command == 7) {
-            rings += ring.toFloatArray()
-            ring.clear()
-        } else repeat(count) {
+        if (command == 7) { finish(); continue }
+        repeat(count) {
+            if (command == 1) finish()
             x += unzigzag(commands[i++])
             y += unzigzag(commands[i++])
-            ring += x / extent
-            ring += y / extent
+            if (size == part.size) part = part.copyOf(size * 2)
+            part[size++] = x / extent
+            part[size++] = y / extent
         }
     }
-    return rings
+    finish()
+    return parts
 }
 
 private fun unzigzag(n: Int) = (n ushr 1) xor -(n and 1)
@@ -137,9 +141,13 @@ private class Protobuf(private val data: ByteArray, private val start: Int = 0, 
 
     fun packed(): IntArray {
         val body = message()
-        val out = ArrayList<Int>()
-        while (body.position < body.end) out += body.varint()
-        return out.toIntArray()
+        var out = IntArray(16)
+        var size = 0
+        while (body.position < body.end) {
+            if (size == out.size) out = out.copyOf(size * 2)
+            out[size++] = body.varint()
+        }
+        return out.copyOf(size)
     }
 
     fun string() = String(message().bytes(), Charsets.UTF_8)

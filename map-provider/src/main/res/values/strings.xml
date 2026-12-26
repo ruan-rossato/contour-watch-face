@@ -1,11 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Contour map</string>
-    <string name="map_description">Contour lines around you, with north marked</string>
-    <string name="setup_needed">To draw the land around you, set Location to \"All the time\".</string>
+    <string name="map_description">Map of the streets and land around you, with north marked</string>
+    <string name="setup_needed">To draw the map around you, set Location to \"All the time\".</string>
     <string name="setup_button">Allow location</string>
-    <string name="setup_drawing">Drawing the land around you…</string>
+    <string name="setup_drawing">Drawing the map…</string>
     <string name="setup_failed">No position or internet yet. The map will appear on the face once both are available, or tap the face to try again.</string>
-    <string name="setup_done">Ready. The map follows and turns with you on the Contour face.\n\nTerrain Tiles: registry.opendata.aws/terrain-tiles\n\nWater: OpenFreeMap © OpenMapTiles, data from OpenStreetMap</string>
+    <string name="setup_done">Ready. The map follows and turns with you on the Contour face.</string>
+    <string name="settings_layers">Show on the map</string>
+    <string name="layer_main_roads">Main roads</string>
+    <string name="layer_side_streets">Side streets</string>
+    <string name="layer_paths">Paths</string>
+    <string name="layer_railways">Railways</string>
+    <string name="layer_water">Water</string>
+    <string name="layer_parks">Parks and woods</string>
+    <string name="layer_buildings">Buildings</string>
+    <string name="layer_contours">Contour lines</string>
+    <string name="settings_width">Map width</string>
+    <string name="kilometres">%.1f km</string>
+    <string name="settings_brightness">Line brightness</string>
+    <string name="brightness_full">Full</string>
+    <string name="brightness_dulled">Slightly dulled</string>
+    <string name="brightness_duller">Duller</string>
+    <string name="credits">Streets, water, parks and buildings: OpenFreeMap © OpenMapTiles, data from OpenStreetMap\n\nContour lines: Terrain Tiles, registry.opendata.aws/terrain-tiles</string>
     <string name="compass_running">Turning the map with you</string>
 </resources>

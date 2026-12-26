@@ -2,9 +2,22 @@
 <WatchFace width="450" height="450" clipShape="CIRCLE">
     <Metadata key="CLOCK_TYPE" value="DIGITAL" />
     <Metadata key="PREVIEW_TIME" value="10:09:00" />
+    <UserConfigurations>
+        <ColorConfiguration id="marker" displayName="marker" defaultValue="sky">
+            <ColorOption id="sky" displayName="marker_sky" colors="#FF5CB3FF" />
+            <ColorOption id="bright" displayName="marker_bright" colors="#FF2B8CFF" />
+            <ColorOption id="cyan" displayName="marker_cyan" colors="#FF35D6FF" />
+            <ColorOption id="white" displayName="marker_white" colors="#FFFFFFFF" />
+        </ColorConfiguration>
+        <ListConfiguration id="ring" displayName="ring" defaultValue="off">
+            <ListOption id="off" displayName="ring_off" />
+            <ListOption id="black" displayName="ring_black" />
+            <ListOption id="white" displayName="ring_white" />
+        </ListConfiguration>
+    </UserConfigurations>
     <Scene backgroundColor="#FF000000">
 
-        <!-- Contour lines and water, drawn by the companion app (map-provider). -->
+        <!-- Streets, water and land, drawn by the companion app (map-provider). -->
         <ComplicationSlot slotId="0" name="map" displayName="map_slot" x="0" y="0" width="450" height="450"
             supportedTypes="RANGED_VALUE EMPTY" isCustomizable="TRUE">
             <DefaultProviderPolicy
@@ -13,18 +26,23 @@
             <BoundingOval x="0" y="0" width="450" height="450" />
             <Complication type="RANGED_VALUE">
                 <!-- The value is the angle that puts the wearer's direction at the top. -->
-                <PartImage x="0" y="0" width="450" height="450">
-                    <Transform target="angle" value="[COMPLICATION.RANGED_VALUE_VALUE]"><Animation duration="0.6" fps="30" interpolation="EASE_OUT" /></Transform>
-                    <Variant mode="AMBIENT" target="alpha" value="95" />
-                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-                </PartImage>
-                <!-- Dims the lines behind the time and date, and stays put while the map turns. -->
-                <PartImage x="0" y="0" width="450" height="450"><Image resource="clock_shade" /></PartImage>
-                <!-- Water, sent in the always-on picture's place. Not shown on the always-on screen, to limit lit pixels. -->
+                <!-- Water, parks and buildings, sent in the always-on picture's place. Not shown on the always-on screen, to limit lit pixels. -->
                 <PartImage x="0" y="0" width="450" height="450">
                     <Transform target="angle" value="[COMPLICATION.RANGED_VALUE_VALUE]"><Animation duration="0.6" fps="30" interpolation="EASE_OUT" /></Transform>
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE_AMBIENT]" />
+                </PartImage>
+                <!-- Roads, paths, railways and contour lines. -->
+                <PartImage x="0" y="0" width="450" height="450">
+                    <Transform target="angle" value="[COMPLICATION.RANGED_VALUE_VALUE]"><Animation duration="0.6" fps="30" interpolation="EASE_OUT" /></Transform>
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <!-- Dim the map behind the clock and the bottom row, and stay put while it turns. -->
+                <PartImage x="0" y="0" width="450" height="450"><Image resource="clock_shade" /></PartImage>
+                <PartImage x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="stats_shade" />
                 </PartImage>
                 <!-- Arrowhead on the rim, pointing north. -->
                 <PartImage x="0" y="0" width="450" height="450" alpha="180">
@@ -32,16 +50,34 @@
                     <Variant mode="AMBIENT" target="alpha" value="90" />
                     <Image resource="north" />
                 </PartImage>
-                <!-- The wearer. The black rim keeps the dot apart from the lines. -->
-                <PartDraw x="219" y="219" width="12" height="12">
-                    <Ellipse x="0.75" y="0.75" width="10.5" height="10.5"><Fill color="#FF000000" /></Ellipse>
-                </PartDraw>
-                <PartDraw x="219" y="219" width="12" height="12">
-                    <Variant mode="AMBIENT" target="alpha" value="153" />
-                    <Ellipse x="3.25" y="3.25" width="5.5" height="5.5"><Fill color="#FFFFFFFF" /></Ellipse>
-                </PartDraw>
             </Complication>
         </ComplicationSlot>
+
+        <!-- The wearer, in the colour and with the ring chosen under Customize. Outside the map, so that it shows there too. -->
+        <ListConfiguration id="ring">
+            <ListOption id="off">
+                <PartDraw x="213" y="213" width="24" height="24">
+                    <Variant mode="AMBIENT" target="alpha" value="153" />
+                    <Ellipse x="7" y="7" width="10" height="10"><Fill color="[CONFIGURATION.marker.0]" /></Ellipse>
+                </PartDraw>
+            </ListOption>
+            <ListOption id="black">
+                <PartDraw x="213" y="213" width="24" height="24">
+                    <Variant mode="AMBIENT" target="alpha" value="153" />
+                    <Ellipse x="5.75" y="5.75" width="12.5" height="12.5"><Fill color="#FF000000" /></Ellipse>
+                    <Ellipse x="7" y="7" width="10" height="10"><Fill color="[CONFIGURATION.marker.0]" /></Ellipse>
+                </PartDraw>
+            </ListOption>
+            <ListOption id="white">
+                <PartDraw x="213" y="213" width="24" height="24">
+                    <Variant mode="AMBIENT" target="alpha" value="153" />
+                    <Ellipse x="3.6" y="3.6" width="16.8" height="16.8"><Fill color="#FF000000" /></Ellipse>
+                    <Ellipse x="4.6" y="4.6" width="14.8" height="14.8"><Fill color="#FFFFFFFF" /></Ellipse>
+                    <Ellipse x="5.8" y="5.8" width="12.4" height="12.4"><Fill color="#FF000000" /></Ellipse>
+                    <Ellipse x="7" y="7" width="10" height="10"><Fill color="[CONFIGURATION.marker.0]" /></Ellipse>
+                </PartDraw>
+            </ListOption>
+        </ListConfiguration>
 
         <PartText x="75" y="150" width="300" height="32">
             <Variant mode="AMBIENT" target="alpha" value="150" />
