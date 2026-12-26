@@ -34,18 +34,18 @@ function face(id){
  const n=new Date(),z=x=>String(x).padStart(2,'0');
  const time=z(n.getHours())+':'+z(n.getMinutes()),date=z(n.getDate())+'/'+z(n.getMonth()+1)+'/'+n.getFullYear();
  const day=['SUN','MON','TUE','WED','THU','FRI','SAT'][n.getDay()];
- const stat=(b,at)=>`<text font-size="20" font-weight="400" fill="#fff" letter-spacing=".5"><textPath href="#r${id}" startOffset="${at}%">${b}</textPath></text>`;
+ const stat=(b,at,anchor="middle")=>`<text text-anchor="${anchor}" font-size="20" font-weight="400" fill="#fff" letter-spacing=".5"><textPath href="#r${id}" startOffset="${at}%">${b}</textPath></text>`;
  let o=`<defs><clipPath id="c${id}"><circle cx="225" cy="225" r="225"/></clipPath>
- <radialGradient id="g${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="170" gradientTransform="translate(258 128) scale(1 .55)"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".6" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff"/></radialGradient>
+ <radialGradient id="g${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="170" gradientTransform="translate(225 128) scale(1 .55)"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".6" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff"/></radialGradient>
  <path id="r${id}" d="M22 225A203 203 0 0 0 428 225"/></defs><g clip-path="url(#c${id})"><rect width="450" height="450"/>
  <g fill="none" stroke="url(#g${id})" stroke-linejoin="round">${levels[i].map(([h,d])=>`<path d="${d}" opacity="${(aod?.37:1)*(.26+.74*h)}"/>`).join('')}</g>
  ${aod?'':`<g fill="#0a2450">${water[i]}</g>`}
  <circle cx="225" cy="225" r="4" fill="#fff" fill-opacity="${aod?.6:1}" stroke="#000" stroke-width="2.5"/>
  <path d="M225 4L230.5 15.5L225 12.5L219.5 15.5Z" fill="#fff" fill-opacity="${aod?.35:.7}" stroke="#000" stroke-width="3" paint-order="stroke"/>
  <g font-family="Jost,sans-serif" text-anchor="middle">
- <text x="362" y="138" text-anchor="end" font-size="92" font-weight="200" fill="${aod?'#b4b4b4':'#fff'}">${time}</text>
- <text x="360" y="173" text-anchor="end" font-size="20" font-weight="300" letter-spacing="1.5" fill="${aod?'#8a8a8a':'#d6d6d6'}">${day}&#160;&#160;${date}</text>`;
- if(!aod)o+=stat('84%',27.5)+stat('6412 steps',50)+stat('62 bpm',72.5);
+ <text x="225" y="138" font-size="92" font-weight="200" fill="${aod?'#b4b4b4':'#fff'}">${time}</text>
+ <text x="225" y="173" font-size="20" font-weight="300" letter-spacing="1.5" fill="${aod?'#8a8a8a':'#d6d6d6'}">${day}&#160;&#160;${date}</text>`;
+ if(!aod)o+=stat('84%',32.8,'end')+stat('6412 steps',50)+stat('62 bpm',67.2,'start');
  document.getElementById(id).innerHTML=o+'</g></g>';
  document.getElementById('span').textContent='Map is '+(PLACES[i].span/1000)+' km across';
 }
